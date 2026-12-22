@@ -718,7 +718,7 @@ async function ask() {
   } catch {}
 }
 // поиск по названию: адрес серверной функции (api/search.js на Vercel)
-const SEARCH = '';
+const SEARCH = 'https://sakura-weld.vercel.app/api/search';
 async function find(text, home) {
   const onlyLinks = 'Здесь плеер открывает только ссылки. Найдите песню в Spotify, нажмите «Поделиться», скопируйте ссылку и вставьте сюда.';
   if (!SEARCH) return say(onlyLinks, home);
