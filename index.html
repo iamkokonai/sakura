@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сакура из мозаики</title>
+<meta name="claude:search" content="Сайт о сакуре: на весь экран растёт и цветёт японское дерево-бонсай, собранное из мелких плиток на фоне тёмно-красного диска. При прокрутке камера обходит дерево, разделы рассказывают о цветении, лепестках и бонсае, в конце печатается исходный код программы. Есть выбор мелодий, свои песни с устройства и панель Spotify, мини-плеер показывает песню и минуты. В режиме песни остаются только дерево и плавно идущий текст, который пользователь вставляет сам. Дерево можно вращать, включать ветер и растить заново.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;600&display=swap">
+<style>
+/* Одна ночная палитра для обеих тем: лак, киноварь, розовый лепесток */
+:root{color-scheme:dark;--bg:#0b0608;--ink:#fbeceb;--dim:#d3b9bb;--pink:#f7a8bd}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.logo{font-family:"Dela Gothic One","Golos Text",system-ui,sans-serif;font-weight:400;line-height:1.08;margin:0;padding-bottom:.16em}
+h1{font-size:clamp(44px,7.5vw,104px)}h2{font-size:clamp(30px,4vw,52px)}
+p{margin:18px 0 0;max-width:44ch;color:var(--dim)}
+a,button{color:var(--ink)}
+button{font:600 16px/1 "Golos Text",system-ui,sans-serif;border:0;border-radius:4px;min-height:48px;padding:0 24px;cursor:pointer;background:#4a1a26}
+button.main{background:var(--pink);color:#35101b}
+button:hover{filter:brightness(1.15)}:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:fixed;inset:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+canvas:active{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
+nav{position:fixed;z-index:2;inset:0 0 auto;display:flex;align-items:center;gap:4px 26px;padding:10px clamp(18px,5vw,72px);background:linear-gradient(#0b0608e6,#0b060800)}
+nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:16px}
+nav a:hover{color:var(--pink)}#sound{background:none;padding:0;width:44px;min-height:44px;display:grid;place-items:center}#sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off{display:none}#sound[aria-pressed=true]{color:var(--pink)}
+.logo{flex:1;padding:0!important;font-size:22px!important}
+main{position:relative;z-index:1;pointer-events:none}
+section{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:80px clamp(18px,5vw,72px)}
+section>*{width:min(42%,520px)}
+section p,section h1,section h2,section button,.row,footer{pointer-events:auto}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.right{align-items:flex-end}.right p{max-width:none}
+@media(max-aspect-ratio:11/10){
+ section{justify-content:flex-end;align-items:stretch;padding:0;}
+ section>*{width:auto;margin:0;padding:0 18px;background:#0b0608d9}
+ section>:first-child{padding-top:20px;background:linear-gradient(#0b060800,#0b0608d9 20px)}
+ section>p{padding-top:12px;max-width:none}section>.row{margin:0;padding-top:18px;gap:8px}section button{padding:0 14px}section>:last-child{padding-bottom:26px}
+ nav{gap:16px;padding-inline:18px}nav a{font-size:15px}.logo{display:none!important}nav{justify-content:space-between}
+}
+</style>
+<div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="Цветущая сакура в горшке, собранная из мелких плиток. Поворачивается мышью, пальцем или стрелками"></canvas></div>
+<nav aria-label="Разделы"><a class="logo" href="#top">Сакура</a><a href="#bloom">Цветение</a><a href="#petals">Лепестки</a><a href="#bonsai">Бонсай</a><a href="#source">Код</a><button id="sound" aria-label="Выбор музыки" aria-pressed="false" aria-expanded="false" aria-controls="tunes" title="Музыка"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke-linejoin="round"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></nav>
+<style>
+#tunes{position:fixed;z-index:3;top:66px;right:clamp(12px,5vw,72px);width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow-y:auto;background:#241015;border-radius:8px;padding:16px;box-shadow:0 18px 50px #000a}
+#tunes[hidden]{display:none}#tunes h2{font-size:20px}#tunes p{font-size:14px;line-height:1.45;margin:10px 0 0}
+#tunes ul{list-style:none;margin:6px 0 0;padding:0}#tunes li{display:flex;gap:4px}
+#tunes li button{background:none;padding:0 12px;min-height:46px;text-align:left;font-weight:400;line-height:1.25}
+#tunes li button:first-child{flex:1;overflow-wrap:anywhere}#tunes li button:hover{background:#3a1822}
+#tunes li [aria-pressed=true]{background:var(--pink)!important;color:#35101b;font-weight:600}
+#files{position:absolute;opacity:0;width:1px;height:1px}
+#tunes label{display:grid;place-items:center;min-height:48px;margin-top:12px;border-radius:4px;background:#6b1c2c;font-weight:600;cursor:pointer}
+#tunes label:hover{filter:brightness(1.15)}#files:focus-visible+label{outline:2px solid var(--pink);outline-offset:3px}
+</style>
+<div id="tunes" role="group" aria-label="Выбор музыки" hidden><h2>Музыка</h2><ul id="list"></ul>
+<input type="file" id="files" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple><label for="files">Добавить свои песни</label>
+<p id="note" role="status">Песни остаются в этом браузере и никуда не отправляются.</p></div>
+<style>
+#spot{position:fixed;z-index:3;right:clamp(12px,2vw,28px);bottom:max(12px,env(safe-area-inset-bottom));width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow-y:auto;background:#241015;border-radius:12px;padding:14px;box-shadow:0 18px 50px #000a}
+#spot[hidden]{display:block;visibility:hidden;opacity:0}#spot header{display:flex;align-items:center;gap:8px}#spot h2{flex:1;font-size:20px}
+#spot form{display:flex;gap:8px;margin:8px 0 12px}#spot button{min-height:44px;padding:0 14px}
+#want{flex:1;font:16px "Golos Text",system-ui,sans-serif;color:var(--ink);background:#3a1822;border:0;border-radius:4px;padding:0 12px;min-height:44px}
+#want::placeholder{color:var(--dim)}#deck iframe{display:block;width:100%;border:0;border-radius:12px}#spot p{font-size:14px;line-height:1.45;margin:10px 0 0;max-width:none}
+</style>
+<div id="spot" role="group" aria-label="Spotify" hidden><header><h2>Spotify</h2><button id="fold">Свернуть</button></header>
+<form id="ask"><input id="want" aria-label="Ссылка Spotify или название песни" autocomplete="off"><button class="main">Найти</button></form>
+<div id="deck"></div><p id="hint" role="status"></p></div>
+<style>
+#dock{position:fixed;z-index:4;left:clamp(12px,2vw,28px);bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 24px)}
+#dock>button:not(#mini){display:none}
+#mini{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:min(320px,calc(100vw - 24px));min-height:56px;padding:0 14px;border-radius:10px;background:#2c131a;text-align:left;font-weight:400;box-shadow:0 10px 30px #0008}
+#mini[hidden]{display:none}#name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;line-height:1.3}
+#time{font-size:14px;font-variant-numeric:tabular-nums;color:var(--dim)}
+#bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--pink);transform-origin:0 0;transform:scaleX(0)}
+#mini span.eq{display:flex;align-items:flex-end;gap:3px;height:18px}.eq b{width:4px;height:100%;background:var(--pink);transform-origin:50% 100%;transform:scaleY(.25)}
+.live .eq b{animation:eq .9s ease-in-out infinite alternate}.live .eq b:nth-child(2){animation-delay:-.5s}.live .eq b:nth-child(3){animation-delay:-.25s}
+@keyframes eq{to{transform:scaleY(1)}}
+/* режим песни: только дерево и строки */
+#words{position:fixed;z-index:1;display:none;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;inset:0 0 0 auto;width:52%;padding:45vh clamp(20px,5vw,80px) 50vh 0;-webkit-mask:linear-gradient(transparent 6%,#000 32%,#000 60%,transparent 90%);mask:linear-gradient(transparent 6%,#000 32%,#000 60%,transparent 90%)}
+#words::-webkit-scrollbar{display:none}
+#words button{display:block;width:100%;background:none;padding:12px 0;min-height:44px;text-align:left;font:400 clamp(22px,2.9vw,42px)/1.22 "Dela Gothic One","Golos Text",system-ui,sans-serif;color:#fbeceb;opacity:.28;transform:scale(.9);transform-origin:0 50%;transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.2,1),color .7s;overflow-wrap:anywhere}
+#words button.near{opacity:.55}#words button.on{opacity:1;transform:none;color:#ffc4d2}#words button:hover{filter:none;opacity:.8}
+#words button.gap{min-height:26px;padding:0}#words p{font-size:18px}
+.song #words{display:block}.song nav,.song main,.song footer{display:none}.song{overflow:hidden}
+.song #dock>button:not(#mini){display:flex;align-items:center;min-height:56px;background:#2c131a}.song #mini[hidden]{display:none}
+.song #dock,.song canvas{transition:opacity .8s}.song.idle #dock{opacity:0}.song.idle #dock:focus-within{opacity:1}
+.song #tunes{top:auto;bottom:88px;right:auto;left:clamp(12px,2vw,28px)}.song #spot{bottom:88px;right:auto;left:clamp(12px,2vw,28px);max-height:calc(100vh - 110px)}
+#sheet{position:fixed;z-index:5;inset:0;margin:auto;width:min(560px,calc(100vw - 24px));height:max-content;max-height:calc(100vh - 24px);overflow-y:auto;background:#241015;border-radius:12px;padding:20px;box-shadow:0 18px 70px #000c}
+#sheet[hidden]{display:none}#sheet h2{font-size:22px}#sheet p{font-size:15px;margin:8px 0 0;max-width:none}
+#paper{display:block;width:100%;height:min(38vh,300px);margin-top:12px;padding:12px;resize:vertical;font:16px/1.5 "Golos Text",system-ui,sans-serif;color:var(--ink);background:#3a1822;border:0;border-radius:6px}
+#sheet .row{margin-top:14px;gap:8px}#sheet button{padding:0 16px}
+#beat{position:fixed;z-index:5;left:50%;bottom:92px;translate:-50% 0;min-height:64px;box-shadow:0 10px 40px #000a;max-width:calc(100vw - 24px)}#beat[hidden]{display:none}
+@media(max-aspect-ratio:11/10){
+ #words{inset:46% 0 0;width:auto;padding:15vh 20px 34vh}.song #dock>button:not(#mini){min-height:46px;padding:0 13px;font-size:15px}
+ .busy section>:last-child{padding-bottom:88px}
+ .song #tunes,.song #spot{bottom:132px;max-height:calc(100vh - 150px)}#beat{bottom:140px}
+}
+</style>
+<div id="words" tabindex="0" role="region" aria-label="Текст песни"></div>
+<div id="dock"><button id="mini" aria-label="Что играет" hidden><span class="eq" aria-hidden="true"><b></b><b></b><b></b></span><span id="name"></span><span id="time"></span><i id="bar"></i></button>
+<button data-act="tunes">Музыка</button><button data-act="spot">Spotify</button><button data-act="sheet">Текст</button><button data-act="site">К сайту</button></div>
+<button class="main" id="beat" hidden></button>
+<div id="sheet" role="dialog" aria-label="Текст песни" hidden><h2>Текст песни</h2><p id="whose"></p>
+<textarea id="paper" aria-label="Строки песни" placeholder="Вставьте строки сюда, каждую с новой строки. Подойдёт и LRC со временем: [00:12.50] строка"></textarea>
+<div class="row"><button class="main" id="keep">Сохранить</button><button id="mark">Сохранить и разметить под музыку</button><button id="shut">Закрыть</button></div>
+<p>Текст хранится только в этом браузере. При разметке нажимайте кнопку или пробел в начале каждой строки.</p></div>
+<main>
+<section id="top"><h1>Сакура</h1>
+<p>Дерево вырастает из горшка за десять секунд и цветёт, пока вы смотрите. Потяните его, чтобы повернуть.</p>
+<div class="row"><button class="main" data-act="song">Режим песни</button><button id="wind">Поднять ветер</button><button id="play" aria-controls="tunes">Выбрать музыку</button><button id="green" aria-controls="spot" aria-expanded="false">Spotify</button></div></section>
+<section id="bloom" class="right"><h2>Полное цветение длится около недели</h2>
+<p>Ради этих дней в Японии устраивают ханами: собираются под деревьями и любуются цветами. У цветка здесь пять лепестков с выемкой на краю, по ней сакуру и узнают.</p><div class="row"><button id="again">Вырастить заново</button></div></section>
+<section id="petals"><h2>Лепестки опадают метелью</h2>
+<p>Для этого есть отдельное слово, ханафубуки: «цветочная вьюга». Лепестки срываются с настоящих цветков на кроне, кружатся и ложатся на мох и подставку.</p>
+<div class="row"><button class="main" id="wind2">Ещё порыв</button></div></section>
+<section id="bonsai" class="right"><h2>Целое дерево в одном лотке</h2>
+<p>Так и переводится «бонсай»: посаженное в лотке. Ствол изогнут, ветви держат цветы отдельными облаками, а на синей глазури повторяется сэйгайха, старинный узор морских волн.</p></section>
+<style>
+#code{height:min(56vh,520px);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;margin-top:20px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;-webkit-mask:linear-gradient(transparent,#000 18%);mask:linear-gradient(transparent,#000 18%)}
+#code div{flex:none;display:grid;grid-template-columns:4ch minmax(0,1fr);gap:1.5ch;white-space:pre-wrap;overflow-wrap:anywhere}
+#code i{font-style:normal;color:#8d6e74;text-align:right}
+#code .k{color:#ff8fa8}#code .n{color:#f2c879}#code .s{color:#a9cf8d}#code .c{color:#a98f93}
+#code div:last-child span:last-child::after{content:"";display:inline-block;width:.6em;height:1.1em;background:var(--ink);vertical-align:-.2em}
+footer{position:relative;z-index:1;background:#4a0d17;padding:28px clamp(18px,5vw,72px);display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+footer a{display:inline-flex;align-items:center;min-height:44px}footer span{align-self:center}
+@media(max-aspect-ratio:11/10){#code{height:34vh}}
+</style>
+<section id="source"><h2>Сайт печатает сам себя</h2>
+<p>Это его собственный исходник: 390 602 точки в пространстве, свет и тени без единой библиотеки.</p>
+<div id="code" aria-hidden="true"></div></section>
+</main>
+<footer><span>Сакура из мозаики, 2026</span><a href="#top">Наверх, к дереву</a></footer>
+<script id="src">{
+// Сакура: облако 3D-точек, z-буфер и плитки. Без библиотек.
+const TAU = Math.PI * 2;
+let seed = 7;
+const rnd = (a = 1, b = 0) => {
+  seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return b + (a - b) * ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => (x = clamp((x - a) / (b - a)), x * x * (3 - 2 * x));
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const basis = n => {
+  const u = norm(cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n));
+  return [u, cross(n, u)];
+};
+const grain = (x, y, z) => Math.sin(x * 0.9 + Math.sin(z * 0.7) * 2) * Math.sin(y * 0.8 + Math.sin(x * 0.5) * 2);
+
+// Точка: место, нормаль, цвет. Группа растёт из своей опоры.
+const pos = [], nrm = [], col = [], groups = [], flowers = [];
+const group = (at, birth, time, pop = 0) => {
+  groups.push({ at, birth, time, pop, from: pos.length / 3, to: 0 });
+};
+const dot3 = (p, n, c) => {
+  pos.push(p[0], p[1], p[2]); nrm.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]);
+  groups[groups.length - 1].to = pos.length / 3;
+};
+
+// ---- цветок сакуры: пять лепестков с выемкой на краю ----
+const PALE = [255, 226, 232], PINK = [250, 160, 186], DEEP = [206, 62, 108], GOLD = [255, 214, 120];
+function flower(at, axis, size, birth) {
+  const [u, v] = basis(axis), spin = rnd(TAU), tone = rnd(), cup = rnd(0.5, 0.15);
+  const step = 0.62 / size;
+  const put = (x, y, z, c, n = axis) =>
+    dot3(add(add([u[0] * x * size, u[1] * x * size, u[2] * x * size], v, y * size), axis, z * size), n, c);
+  group(at, birth, 0.9, 1);
+  flowers.push(groups[groups.length - 1]);
+  for (let k = 0; k < 5; k++) {
+    const a = spin + TAU * k / 5 + rnd(0.08, -0.08), ca = Math.cos(a), sa = Math.sin(a);
+    for (let r = 0.06; r <= 1; r += step) {
+      const wide = 0.5 * Math.sin(Math.PI * (0.05 + 0.83 * r ** 0.85));
+      for (let w = -wide; w <= wide; w += step) {
+        const e = w / wide;
+        const long = r * (1 - 0.2 * Math.exp(-((w / 0.13) ** 2)) * r ** 3);
+        const x = long * ca - w * sa, y = long * sa + w * ca;
+        let c = mix(PINK, PALE, clamp(smooth(0.2, 0.9, r) * 0.75 + tone * 0.35));
+        c = mix(c, DEEP, 0.85 * smooth(0.42, 0.1, r) + 0.14 * Math.cos(e * 9) ** 8);
+        c = mix(c, DEEP, 0.55 * smooth(0.72, 1, Math.abs(e)));
+        const lean = norm(add(axis, [u[0] * x + v[0] * y, u[1] * x + v[1] * y, u[2] * x + v[2] * y], -0.55));
+        put(x, y, cup * r * r + 0.1 * e * e, c, lean);
+      }
+    }
+  }
+  for (let k = 0; k < 7; k++) {
+    const a = spin + TAU * k / 7;
+    for (let r = 0.1; r < 0.36; r += step) put(r * Math.cos(a), r * Math.sin(a), 0.32, r > 0.25 ? GOLD : DEEP);
+  }
+}
+
+// ---- ветка: кольца вдоль сплайна, кора с бороздами ----
+const spline = (p, t) => {
+  const n = p.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i;
+  const [a, b, c, d] = [p[Math.max(0, i - 1)], p[i], p[i + 1], p[Math.min(n, i + 2)]];
+  return b.map((_, k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f
+    + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f ** 3));
+};
+const BARK = [122, 78, 66], DARK = [52, 30, 32], LIGHT = [186, 134, 112];
+function branch(path, r0, r1, birth, speed, root = 0) {
+  let len = 0, last = path[0];
+  for (let t = 0.02; t <= 1; t += 0.02) { const q = spline(path, t); len += Math.hypot(...add(q, last, -1)); last = q; }
+  const rings = Math.ceil(len / 0.55);
+  for (let i = 0; i <= rings; i++) {
+    const t = i / rings, p = spline(path, t);
+    const dir = norm(add(spline(path, Math.min(1, t + 0.02)), spline(path, Math.max(0, t - 0.02)), -1));
+    const [u, v] = basis(dir), base = r0 + (r1 - r0) * t ** 0.8 + root * Math.exp(-t * 11);
+    group(p, birth + t * len / speed, 0.7);
+    const around = Math.max(6, Math.ceil(TAU * base / 0.55));
+    for (let k = 0; k < around; k++) {
+      const a = TAU * k / around, ridge = Math.sin(a * 5 + t * len * 0.09 + Math.sin(t * len * 0.16) * 1.5);
+      const r = base * (1 + 0.1 * ridge + (root ? 0.35 * Math.exp(-t * 11) * Math.cos(a * 5) : 0));
+      const n = [0, 1, 2].map(j => u[j] * Math.cos(a) + v[j] * Math.sin(a));
+      let c = mix(DARK, BARK, smooth(-1, 0.2, ridge));
+      c = mix(c, LIGHT, 0.6 * smooth(0.72, 1, Math.sin(t * len * 1.1 + Math.sin(a * 2) * 1.4)));
+      dot3([n[0] * r, n[1] * r, n[2] * r], n, c);
+    }
+  }
+  return birth + len / speed;
+}
+
+// ---- горшок, подставка, мох ----
+const square = (a, e = 4.7) => { // суперэллипс: прямоугольник с мягкими углами
+  const c = Math.cos(a), s = Math.sin(a), r = (Math.abs(c) ** e + Math.abs(s) ** e) ** (-1 / e);
+  return [c * r, s * r];
+};
+function tray(w, d, y0, y1, flare, paint, lid) {
+  for (let y = y0; y <= y1; y += 0.55) {
+    const h = (y - y0) / (y1 - y0), k = 1 + flare(h);
+    for (let a = 0; a < TAU; a += 0.0075) {
+      const [x, z] = square(a);
+      dot3([x * w * k, y, z * d * k], norm([x ** 5 / w * 40, 0.12, z ** 5 / d * 40]), paint(h, a, x * w, y));
+    }
+  }
+  if (lid) for (let x = -w; x <= w; x += 0.6) for (let z = -d; z <= d; z += 0.6)
+    if (Math.abs(x / w) ** 4.7 + Math.abs(z / d) ** 4.7 < 1) lid(x, z);
+}
+const LACQUER = [92, 34, 30], GLAZE = [38, 92, 132], SHINE = [120, 190, 205];
+group([0, -6, 0], 0, 0.8);
+tray(54, 32, 0, 5, () => 0, h => mix(LACQUER, [170, 74, 52], smooth(0.7, 1, h)), (x, z) =>
+  dot3([x, 5, z], [0, 1, 0], mix(LACQUER, [130, 54, 44], 0.5 + 0.5 * Math.sin(z * 1.4 + Math.sin(x * 0.08) * 3))));
+group([0, 0, 0], 0.3, 1);
+tray(37, 22, 0, 16, h => 0.16 * h + (h > 0.84 ? 0.06 : 0), (h, a, x, y) => {
+  if (h > 0.84) return mix(GLAZE, SHINE, 0.65);
+  // волны сэйгайха по глазури
+  const row = Math.floor(y / 6.5), cx = ((x + (row % 2) * 7) % 14 + 14) % 14 - 7;
+  const r = Math.hypot(cx, y - row * 6.5);
+  return mix(GLAZE, SHINE, 0.7 * smooth(0.1, 0.8, Math.cos(r * 1.9)));
+});
+group([0, 14, 0], 0.9, 0.8);
+for (let x = -41; x <= 41; x += 0.6) for (let z = -24; z <= 24; z += 0.6) {
+  const q = Math.abs(x / 41) ** 4.7 + Math.abs(z / 24) ** 4.7;
+  if (q > 1) continue;
+  const g = grain(x, z, x), up = 5 * Math.exp(-((x + 1) ** 2 + z * z * 2) / 420) + g * 0.8;
+  dot3([x, up, z], norm([x * 0.012, 1, z * 0.02 + g * 0.3]), mix([54, 84, 34], [142, 168, 66], clamp(0.5 + g * 0.6)));
+}
+
+// ---- ствол, ветви и облака цветов ----
+const TRUNK = [[2, 14, 0], [-9, 32, 3], [-17, 52, 1], [-7, 72, -4], [9, 90, -1], [9, 110, 3], [0, 130, 1], [2, 150, 0]];
+branch(TRUNK, 9.5, 2, 1.2, 62, 6);
+const CLOUDS = [ // с какого места ствола, центр облака, радиус
+  [0.40, [-63, 88, 8], 26], [0.50, [59, 97, -4], 28], [0.36, [45, 62, 15], 16], [0.66, [-39, 127, -10], 26],
+  [0.74, [40, 135, 9], 25], [0.98, [1, 157, 0], 30], [0.62, [4, 118, 27], 17], [0.60, [4, 116, -34], 25]];
+for (const [t, c, R] of CLOUDS) {
+  const s = spline(TRUNK, t), mid = add(mix(s, c, 0.5), [0, -7, 0]);
+  const foot = [c[0], c[1] - R * 0.35, c[2]];
+  const ready = branch([s, mid, foot], 4.6 - t * 1.6, 1.5, 1.2 + t * 2.4, 70);
+  for (let k = 0; k < 6; k++) {
+    const a = TAU * k / 6 + rnd(0.6), e = add(foot, [Math.cos(a) * R * 0.8, R * rnd(0.5, 0.1), Math.sin(a) * R * 0.8]);
+    branch([foot, add(mix(foot, e, 0.5), [0, -2, 0]), e], 1.5, 0.6, ready, 60);
+  }
+  // тень внутри кроны
+  group(c, ready + 2, 1.4);
+  for (let i = 0, n = R * R * 9; i < n; i++) {
+    const y = 1 - 2 * (i + 0.5) / n, q = Math.sqrt(1 - y * y), a = i * 2.39996, d = [Math.cos(a) * q, y, Math.sin(a) * q];
+    if (grain(d[0] * R * 0.6, y * R * 0.6, d[2] * R * 0.6) > -0.25)
+      dot3([d[0] * R * 0.74, y * R * 0.46, d[2] * R * 0.74], d, mix([112, 34, 62], [170, 70, 100], rnd()));
+  }
+  // цветы по спирали Фибоначчи
+  const count = Math.round(R * R * 0.105);
+  for (let i = 0; i < count; i++) {
+    const y = 1 - 1.72 * (i + 0.5) / count, q = Math.sqrt(1 - y * y), a = i * 2.39996 + rnd(0.3);
+    const d = [Math.cos(a) * q, y, Math.sin(a) * q], far = R * rnd(1.06, 0.84);
+    const at = add(c, [d[0] * far, d[1] * far * 0.68, d[2] * far]);
+    const axis = norm(add(d, [rnd(0.4, -0.4), rnd(0.5, 0), rnd(0.4, -0.4)]));
+    flower(at, axis, rnd(7.4, 5.4), ready + 0.4 + rnd(2.6) + (1 - y) * 0.4);
+    if (i % 4 === 0) { // бутон или молодой лист
+      const p = add(at, d, 2.5), leaf = i % 12 === 0;
+      group(p, ready + rnd(1.5), 0.6);
+      for (let j = 0; j < 60; j++) {
+        const h = 1 - 2 * j / 59, w = Math.sqrt(1 - h * h), b = j * 2.4, n = [Math.cos(b) * w, h, Math.sin(b) * w];
+        dot3([n[0] * 1.1 + d[0] * h * 2, h * 1.8, n[2] * 1.1 + d[2] * h * 2], n, leaf ? [168, 120, 66] : [226, 74, 120]);
+      }
+    }
+  }
+}
+
+// ---- в быстрые массивы; тень запекается картой глубины ----
+const COUNT = pos.length / 3, PETALS = 130;
+const P = new Float32Array(pos), N = new Float32Array(COUNT * 3 + PETALS * 3), C = new Float32Array(COUNT * 3 + PETALS * 3);
+N.set(nrm); C.set(col);
+const SUN = norm([-0.55, 0.72, 0.62]), [SU, SV] = basis(SUN), MAP = 220;
+const depth = new Float32Array(MAP * MAP).fill(-1e9), where = new Int32Array(COUNT), deep = new Float32Array(COUNT);
+for (const g of groups) for (let i = g.from; i < g.to; i++) {
+  const p = [g.at[0] + P[i * 3], g.at[1] + P[i * 3 + 1] - 90, g.at[2] + P[i * 3 + 2]];
+  const on = a => p[0] * a[0] + p[1] * a[1] + p[2] * a[2];
+  where[i] = clamp(Math.round(on(SU) + 110), 1, MAP - 2) + MAP * clamp(Math.round(on(SV) + 110), 1, MAP - 2);
+  deep[i] = on(SUN);
+  if (deep[i] > depth[where[i]]) depth[where[i]] = deep[i];
+}
+for (let i = 0; i < COUNT; i++) {
+  let lit = 0;
+  for (const o of [0, 1, -1, MAP, -MAP]) lit += depth[where[i] + o] - deep[i] < 4.5 ? 0.2 : 0;
+  const k = 0.5 + 0.5 * lit;
+  C[i * 3] *= k + (1 - k) * 0.45; C[i * 3 + 1] *= k * (0.8 + 0.2 * lit); C[i * 3 + 2] *= k + (1 - k) * 0.2;
+}
+
+// ---- летящие лепестки ----
+const petals = Array.from({ length: PETALS }, (_, i) => {
+  C.set(mix(PINK, PALE, rnd(0.8)), (COUNT + i) * 3);
+  return { p: [0, -99, 0], a: rnd(TAU), b: rnd(TAU), s: rnd(1.3, 0.8), wait: i < 60 ? rnd(1.6) : rnd(16, 5.5), swirl: i < 60, rest: 0 };
+});
+let clock = 0, gust = 0, yaw = 0, drag = 0, glide = 0, pitch = 0.17;
+function fly(dt) {
+  for (const f of petals) {
+    if (f.wait > 0) {
+      if ((f.wait -= dt) > 0) continue;
+      f.rest = 0;
+      if (f.swirl) { f.r = rnd(66, 34); f.p = [0, rnd(40, -4), 0]; f.up = rnd(34, 16); }
+      else {
+        const g = flowers[Math.floor(rnd(flowers.length))];
+        if (clock < g.birth + 1) { f.wait = 0.5; continue; }
+        f.p = add(g.at, [0, -2, 3]);
+      }
+    }
+    if (f.rest > 0) { if ((f.rest -= dt) <= 0) f.wait = rnd(5) / (1 + gust * 4); continue; }
+    f.a += dt * (2 + f.s + gust * 4); f.b += dt * 1.7;
+    if (f.swirl) { // вихрь, из которого вырастает дерево
+      f.p[1] += f.up * dt;
+      const turn = f.a * 0.5 + f.s * 99;
+      f.p[0] = Math.cos(turn) * f.r; f.p[2] = Math.sin(turn) * f.r;
+      if (f.p[1] > 120 || clock > 5.5) f.swirl = false;
+      continue;
+    }
+    f.p[0] += dt * (1 + gust * 75 + 13 * Math.sin(f.a * 0.6 + f.s * 9));
+    f.p[1] -= dt * (13 * f.s - gust * 9 + 5 * Math.sin(f.a * 0.9));
+    f.p[2] += dt * 9 * Math.cos(f.b * 0.7);
+    const inPot = Math.abs(f.p[0]) < 38 && Math.abs(f.p[2]) < 21, floor = inPot ? 17 : -5;
+    if (f.p[1] < floor && f.p[1] > floor - 6) { f.p[1] = floor + 0.4; f.rest = rnd(14, 5); }
+    if (Math.abs(f.p[0]) > 190 || f.p[1] < -30) f.wait = rnd(2);
+  }
+}
+
+// ---- кадр: точки -> z-буфер -> свет -> плитки ----
+const $ = id => document.getElementById(id), view = $('view'), ctx = view.getContext('2d');
+const small = document.createElement('canvas'), sctx = small.getContext('2d');
+const haze = document.createElement('canvas'), hctx = haze.getContext('2d');
+let tall = false, BW = 1, cam = [0, 0, 1, 0];
+let W = 1, H = 1, S = 1, px = 4, zbuf, ibuf, image, back, tiles;
+function resize() {
+  const box = view.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
+  if (!box.width || !box.height) return;
+  view.width = box.width * dpr; view.height = box.height * dpr;
+  tall = box.width / box.height < 1.1; // на телефоне дерево сверху, текст снизу
+  const room = view.height * (tall ? 0.66 : 0.95);
+  px = Math.max(3, Math.round(Math.min(view.width / 196, room / 222)));
+  W = Math.ceil(view.width / px); H = Math.ceil(view.height / px);
+  S = Math.min(view.width / px / 196, room / px / 222);
+  small.width = W; small.height = H; haze.width = W >> 2 || 1; haze.height = H >> 2 || 1;
+  zbuf = new Float32Array(W * H); ibuf = new Int32Array(W * H);
+  image = sctx.createImageData(W, H);
+  // фон: тёмный лак и диск киновари
+  BW = W * 2; back = new Float32Array(BW * H * 4);
+  for (let y = 0, i = 0; y < H * 2; y++) for (let x = 0; x < BW; x++, i += 2) {
+    const X = (x - W) / S, Y = (H - y) / S + 92, r = Math.hypot(X, Y - 112);
+    back[i] = smooth(80, 78.5, r) * (0.62 + 0.38 * smooth(20, 190, Y)) * (0.94 + 0.06 * Math.sin(Y * 0.9));
+    back[i + 1] = Math.exp(-((r / 105) ** 2)) + 0.5 * Math.exp(-((X / 95) ** 2) - ((Y + 8) / 20) ** 2);
+  }
+  // грань одной плитки: блик слева сверху, шов справа снизу
+  const t = document.createElement('canvas'); t.width = t.height = px;
+  const c = t.getContext('2d'), e = Math.max(1, Math.round(px * 0.16));
+  c.fillStyle = 'rgba(255,255,255,.42)'; c.fillRect(0, 0, px - e, e); c.fillRect(0, e, e, px - e * 2);
+  c.fillStyle = 'rgba(0,0,0,.72)'; c.fillRect(px - e, 0, e, px); c.fillRect(0, px - e, px - e, e);
+  tiles = ctx.createPattern(t, 'repeat');
+}
+const FAR = 520, MID = 92;
+function draw() {
+  zbuf.fill(-1e9); ibuf.fill(-1);
+  const [shiftX, shiftY, zoom, orbit] = cam, midX = W / 2 + shiftX * W, midY = H / 2 + shiftY * H;
+  const turn = yaw + drag + orbit, cy = Math.cos(turn), sy = Math.sin(turn), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const plot = (x, y, z, id) => {
+    y -= MID;
+    const X = x * cy + z * sy, q = z * cy - x * sy, Y = y * cp - q * sp, Z = y * sp + q * cp;
+    const k = S * zoom * FAR / (FAR - Z), i = (midX + X * k) | 0, j = (midY - Y * k) | 0;
+    if (i < 0 || j < 0 || i >= W || j >= H) return;
+    const c = j * W + i;
+    if (Z > zbuf[c]) { zbuf[c] = Z; ibuf[c] = id; }
+  };
+  for (const g of groups) {
+    let k = (clock - g.birth) / g.time;
+    if (k <= 0) continue;
+    k = Math.min(1, k);
+    k = g.pop ? 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2 : 1 - (1 - k) ** 3;
+    const [ax, ay, az] = g.at, w = Math.max(0, (ay - 20) / 150) ** 2 * (1.5 + gust * 7);
+    const bx = ax + w * (Math.sin(clock * 1.2 + ax * 0.03 + ay * 0.015) + gust * 0.9), bz = az + w * 0.5 * Math.cos(clock * 0.9 + az * 0.04);
+    for (let i = g.from, j = i * 3; i < g.to; i++, j += 3) plot(bx + P[j] * k, ay + P[j + 1] * k, bz + P[j + 2] * k, i);
+  }
+  petals.forEach((f, n) => {
+    if (f.wait > 0) return;
+    const id = COUNT + n, flat = f.rest > 0, size = 3 * f.s * (flat ? Math.min(1, f.rest) : 1);
+    const u = flat ? [Math.cos(f.a), 0, Math.sin(f.a)] : [Math.cos(f.a), Math.sin(f.a) * 0.8, Math.sin(f.b) * 0.6];
+    const v = flat ? [-Math.sin(f.a), 0, Math.cos(f.a)] : [Math.sin(f.b) * 0.5, Math.cos(f.a) * 0.6, Math.cos(f.b)];
+    N.set(flat ? [0, 1, 0] : norm(cross(v, u)), id * 3);
+    for (let a = -1; a <= 1; a += 0.2) for (let b = -0.75; b <= 0.75; b += 0.2)
+      if (a * a + b * b * 1.8 < 1 && !(a > 0.6 && Math.abs(b) < 0.15))
+        plot(f.p[0] + (u[0] * a + v[0] * b) * size, f.p[1] + (u[1] * a + v[1] * b) * size, f.p[2] + (u[2] * a + v[2] * b) * size, id);
+  });
+  // солнце и блик переводим в систему дерева
+  const lz = SUN[2], lx = SUN[0] * cy - lz * sy, lk = SUN[0] * sy + lz * cy, ly = SUN[1];
+  const rise = smooth(1.2, 5, clock), out = image.data;
+  const slide = Math.round(W - midX) + BW * Math.round(H - midY);
+  for (let c = 0, o = 0; c < ibuf.length; c++, o += 4) {
+    const id = ibuf[c];
+    let r, g, b;
+    if (id < 0) {
+      const at = (slide + c % W + BW * ((c / W) | 0)) * 2;
+      const disc = back[at] * rise, glow = back[at + 1] * (0.35 + 0.65 * rise);
+      r = 11 + glow * 30 + disc * 92; g = 6 + glow * 5 + disc * 6; b = 8 + glow * 9 + disc * 13;
+    } else {
+      const j = id * 3, d = N[j] * lx + N[j + 1] * ly + N[j + 2] * lk;
+      let k = id >= COUNT ? 0.62 + 0.4 * Math.abs(d) : 0.4 + 0.7 * Math.max(0, d * 0.8 + 0.2);
+      // тёмный контур там, где сосед заметно ближе
+      const z = zbuf[c], x = c % W;
+      const near = Math.max(x ? zbuf[c - 1] : -1e9, x < W - 1 ? zbuf[c + 1] : -1e9, c >= W ? zbuf[c - W] : -1e9, c + W < zbuf.length ? zbuf[c + W] : -1e9) - z;
+      if (near > 1.6) k *= 1 - 0.58 * smooth(1.6, 6, near);
+      k *= 0.96 + 0.08 * ((c * 7919 % 13) / 12);
+      r = C[j] * k; g = C[j + 1] * k; b = C[j + 2] * k;
+    }
+    out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = 255;
+  }
+  sctx.putImageData(image, 0, 0);
+  hctx.drawImage(small, 0, 0, haze.width, haze.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(small, 0, 0, W * px, H * px);
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.fillStyle = tiles; ctx.fillRect(0, 0, view.width, view.height);
+  ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.16;
+  ctx.drawImage(haze, 0, 0, W * px, H * px);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+}
+
+// ---- программа печатает собственный исходник ----
+const lines = $('src').textContent.split('\n'), START = lines.findIndex(l => l.includes('цветок сакуры'));
+const TOKEN = /(\/\/.*)|('[^']*')|\b(const|let|for|of|if|else|return|function|new|continue)\b|(\b\d[\w.]*)/g;
+let row = START, typed = 0;
+function paint(el, text) {
+  el.textContent = '';
+  let at = 0;
+  for (const m of text.matchAll(TOKEN)) {
+    el.append(text.slice(at, m.index));
+    const s = document.createElement('b');
+    s.style.fontWeight = 400; s.className = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : 'n'; s.textContent = m[0];
+    el.append(s); at = m.index + m[0].length;
+  }
+  el.append(text.slice(at));
+}
+function newLine() {
+  const d = document.createElement('div'), n = document.createElement('i'), s = document.createElement('span');
+  n.textContent = row + 1; d.append(n, s); $('code').append(d);
+  if ($('code').children.length > 70) $('code').firstChild.remove();
+}
+function type(chars) {
+  while (chars > 0) {
+    const text = lines[row], take = Math.min(chars, text.length - typed);
+    typed += take; chars -= take + 1;
+    paint($('code').lastChild.lastChild, text.slice(0, typed));
+    if (typed >= text.length) { row = (row + 1) % lines.length; typed = 0; newLine(); }
+  }
+}
+
+// ---- прокрутка ведёт камеру: сдвиг x, сдвиг y, масштаб, поворот ----
+const WIDE = [[0.2, 0, 1, 0], [-0.2, 0.1, 1.2, 1.1], [0.2, 0.02, 1, 2.6], [-0.2, 0.02, 1.06, 5.6], [0.22, 0, 1, 6.28]];
+const TALL = [[0, -0.14, 1, 0], [0, -0.1, 1.15, 1.1], [0, -0.14, 1, 2.6], [0, -0.13, 1, 5.6], [0, -0.18, 0.9, 6.28]];
+let scene = 0, glideY = innerHeight / 2;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function aim(ease) {
+  if (document.body.classList.contains('song')) {
+    const goal = tall ? [0, -0.2, 0.92, clock * 0.05] : [-0.22, 0, 1, clock * 0.05];
+    cam = mix(cam, goal, ease); return;
+  }
+  const parts = document.querySelectorAll('section'), mark = scrollY + innerHeight / 2;
+  let q = 0;
+  parts.forEach((e, i) => { q = Math.max(q, i - 0.5 + Math.min(1, (mark - e.offsetTop) / e.offsetHeight)); });
+  q = clamp(q, 0, parts.length - 1);
+  const keys = tall ? TALL : WIDE, i = Math.min(keys.length - 2, Math.floor(q));
+  const goal = mix(keys[i], keys[i + 1], smooth(0, 1, q - i));
+  cam = mix(cam, goal, ease);
+  // текст разделов плавно всплывает и уходит вслед за прокруткой
+  glideY += (mark - glideY) * (still ? 1 : ease ** 0.6);
+  if (!still) parts.forEach(e => {
+    const half = innerHeight / 2, mid = clamp(glideY, e.offsetTop + half, Math.max(e.offsetTop + half, e.offsetTop + e.offsetHeight - half));
+    const d = (mid - glideY) / innerHeight, a = Math.abs(d);
+    [...e.children].forEach((c, i) => {
+      c.style.opacity = 1 - smooth(0.16, 0.62, a + i * 0.03);
+      c.style.transform = a < 0.002 ? '' : 'translateY(' + (d * (70 + i * 50)).toFixed(1) + 'px)';
+    });
+  });
+  if (Math.round(q) !== scene) { scene = Math.round(q); if (scene === 2 && !still) blow(); }
+}
+
+// ---- музыка: струны кото, тёплый бас и эхо, всё считается на лету ----
+// лад, аккорды, темп; dense: как часто вступает мелодия
+const MOODS = [
+  { name: 'Сад', bpm: 117, tone: 3200, dense: 0.85, scale: [0, 2, 3, 7, 8], chords: [[0, 7, 15, 19], [-4, 8, 12, 19], [3, 10, 15, 19], [-5, 7, 14, 22]] },
+  { name: 'Дождь', bpm: 78, tone: 1900, dense: 0.55, scale: [-3, 0, 2, 4, 7], chords: [[-3, 7, 12, 16], [-7, 5, 12, 16], [0, 7, 12, 16], [-5, 7, 11, 14]] },
+  { name: 'Рассвет', bpm: 100, tone: 4200, dense: 0.8, scale: [0, 2, 4, 7, 9], chords: [[0, 7, 12, 16], [-3, 7, 12, 16], [-7, 5, 9, 12], [-5, 7, 11, 14]] },
+  { name: 'Фонари', bpm: 138, tone: 3600, dense: 1, scale: [2, 5, 7, 9, 12], chords: [[2, 9, 14, 17], [0, 7, 12, 16], [-2, 5, 10, 14], [-3, 9, 12, 16]] }];
+let mood = MOODS[0];
+const pitchOf = (n, o = 0) => 261.63 * 2 ** (n / 12 + o);
+function band(ac, out) {
+  const mix = ac.createGain(), warm = ac.createBiquadFilter(), squash = ac.createDynamicsCompressor();
+  const echo = ac.createConvolver(), wet = ac.createGain(), cache = new Map();
+  warm.frequency.value = 3200; wet.gain.value = 0.55; mix.gain.value = 0.8;
+  const room = ac.createBuffer(2, ac.sampleRate * 2.6, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = room.getChannelData(ch);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2;
+  }
+  echo.buffer = room;
+  mix.connect(warm); warm.connect(squash); warm.connect(echo); echo.connect(wet); wet.connect(squash); squash.connect(out);
+  const string = hz => { // Карплус-Стронг: шум бегает по кольцу и затухает, как струна
+    const key = Math.round(hz);
+    if (cache.has(key)) return cache.get(key);
+    const n = Math.round(ac.sampleRate / hz), buf = ac.createBuffer(1, ac.sampleRate * 2.4, ac.sampleRate), d = buf.getChannelData(0);
+    let soft = 0;
+    for (let i = 0; i < n; i++) d[i] = soft += ((Math.random() * 2 - 1) - soft) * 0.45;
+    let mean = 0, top = 0;
+    for (let i = 0; i < n; i++) mean += d[i] / n;
+    for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(d[i] -= mean));
+    for (let i = 0; i < n; i++) d[i] *= 0.8 / top;
+    for (let i = n; i < d.length; i++) d[i] = 0.4985 * (d[i - n] + d[i - n + (i > n ? -1 : 0)]);
+    for (let i = 0, last = d.length; i < 4000; i++) d[last - 1 - i] *= i / 4000;
+    cache.set(key, buf); return buf;
+  };
+  const pluck = (hz, t, loud, side = 0) => {
+    const a = ac.createBufferSource(), g = ac.createGain(), pan = ac.createStereoPanner();
+    a.buffer = string(hz); a.playbackRate.value = hz * (Math.round(ac.sampleRate / hz) + 0.5) / ac.sampleRate; // точный строй
+     g.gain.value = loud; pan.pan.value = side;
+    a.connect(g); g.connect(pan); pan.connect(mix); a.start(t);
+  };
+  const tone = (hz, t, long, loud, kind) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = kind; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + long * 0.25); g.gain.linearRampToValueAtTime(0, t + long);
+    o.connect(g); g.connect(mix); o.start(t); o.stop(t + long);
+  };
+  let walk = 7;
+  const step = (n, t) => { // одна восьмая
+    const BEAT = 30 / mood.bpm, SCALE = mood.scale, CHORDS = mood.chords;
+    warm.frequency.setTargetAtTime(mood.tone, t, 0.3);
+    const at = n % 8, chord = CHORDS[Math.floor(n / 8) % 4], phrase = Math.floor(n / 8) % 8;
+    if (at === 0) {
+      tone(pitchOf(chord[0], -2), t, BEAT * 8.6, 0.15, 'sine');
+      for (const k of chord.slice(1)) tone(pitchOf(k, -1), t, BEAT * 10, 0.05, 'triangle');
+    }
+    if (n >= 8 && [0, 2, 3, 5, 6].includes(at)) pluck(pitchOf(chord[[0, 1, 2, 3, 2, 1, 3, 2][at]], -1), t, 0.26, -0.35);
+    if (n >= 16 && phrase !== 7 && (at === 0 || at === 3 || at === 6 && phrase % 2) && Math.random() < mood.dense) {
+      walk = Math.max(3, Math.min(11, walk + Math.round(Math.random() * 4 - 2)));
+      const hz = pitchOf(SCALE[walk % 5], Math.floor(walk / 5));
+      pluck(hz, t + Math.random() * 0.012, 0.42, 0.25);
+    }
+  };
+  const sweep = t => { for (let i = 0; i < 12; i++) pluck(pitchOf(mood.scale[i % 5], Math.floor(i / 5)), t + i * 0.055, 0.2, i / 8 - 0.7); };
+  return { step, sweep };
+}
+let audio = null, players = null, master = null, count = 0, nextAt = 0, playing = false;
+function pump() { // ноты ставятся чуть вперёд, чтобы не сбивался ритм
+  if (!playing || audio.state !== 'running') return;
+  if (nextAt < audio.currentTime) nextAt = audio.currentTime + 0.08;
+  while (nextAt < audio.currentTime + 0.6) { players.step(count++, nextAt); nextAt += 30 / mood.bpm; }
+}
+async function synth(on) {
+  if (on && !audio) {
+    const Kind = self.AudioContext || self.webkitAudioContext;
+    if (!Kind) return;
+    audio = new Kind(); master = audio.createGain(); master.gain.value = 0; master.connect(audio.destination);
+    players = band(audio, master); setInterval(pump, 150);
+  }
+  playing = on;
+  if (!audio) return;
+  master.gain.cancelScheduledValues(audio.currentTime);
+  master.gain.setTargetAtTime(on ? 0.9 : 0, audio.currentTime, on ? 0.4 : 0.15);
+  if (on) { await audio.resume().catch(() => {}); pump(); }
+}
+
+// ---- плейлист: мелодии сайта и свои файлы (хранятся в IndexedDB браузера) ----
+const PRIVATE = $('note').textContent, disc = new Audio();
+let songs = [], current = null, moodAt = 0, radio = null;
+let wave = null; // Spotify: { name, uri, at, len, paused, stamp }
+const store = work => new Promise((ok, no) => {
+  const open = indexedDB.open('sakura-songs', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('songs', { keyPath: 'id', autoIncrement: true });
+  open.onerror = () => no(open.error);
+  open.onsuccess = () => {
+    const act = open.result.transaction('songs', 'readwrite'), ask = work(act.objectStore('songs'));
+    act.oncomplete = () => { open.result.close(); ok(ask.result); };
+    act.onabort = act.onerror = () => { open.result.close(); no(act.error); };
+  };
+});
+function choose(track) { // повторное нажатие выключает
+  current = track === current ? null : track;
+  disc.pause();
+  if (disc.src) { URL.revokeObjectURL(disc.src); disc.removeAttribute('src'); }
+  $('note').textContent = PRIVATE;
+  if (current && current.file) {
+    synth(false); if (radio) radio.pause();
+    disc.src = URL.createObjectURL(current.file);
+    disc.play().catch(e => { if (e.name !== 'AbortError') failed(track); });
+  } else {
+    if (current) { mood = current; count = 0; moodAt = performance.now(); if (radio) radio.pause(); }
+    synth(!!current);
+  }
+  showList();
+}
+function failed(track) {
+  if (current !== track) return;
+  current = null; showList();
+  $('note').textContent = 'Не получилось воспроизвести «' + track.name + '». Попробуйте файл MP3.';
+}
+disc.onended = () => { const i = songs.indexOf(current); if (i >= 0) { current = null; choose(songs[(i + 1) % songs.length]); } };
+function showList() {
+  $('list').replaceChildren(...[...MOODS, ...songs].map(track => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.textContent = track.name; b.setAttribute('aria-pressed', track === current);
+    b.onclick = () => { const n = [...$('list').children].indexOf(li); choose(track); $('list').children[n].firstChild.focus(); };
+    li.append(b);
+    if (track.file) {
+      const x = document.createElement('button');
+      x.textContent = 'Убрать'; x.setAttribute('aria-label', 'Убрать песню ' + track.name);
+      x.onclick = () => {
+        if (track === current) choose(track);
+        songs = songs.filter(q => q !== track); showList();
+        if (track.id) store(q => q.delete(track.id)).catch(() => {});
+      };
+      li.append(x);
+    }
+    return li;
+  }));
+  $('sound').setAttribute('aria-pressed', !!current);
+}
+$('files').onchange = async e => {
+  const added = [...e.target.files].map(file => ({ name: file.name.replace(/\.[^.]+$/, ''), file }));
+  e.target.value = '';
+  if (!added.length) return;
+  songs.push(...added); choose(added[0]);
+  for (const track of added) {
+    try { track.id = await store(q => q.add({ name: track.name, file: track.file })); }
+    catch { $('note').textContent = 'Песня играет, но браузер не дал её сохранить: после перезагрузки добавьте её снова.'; }
+  }
+};
+const panel = open => { $('tunes').hidden = !open; $('sound').setAttribute('aria-expanded', open); };
+$('sound').onclick = $('play').onclick = () => panel($('tunes').hidden);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('sheet').hidden && !$('tunes').hidden) { panel(false); $('sound').focus(); } });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#tunes,#sound,#play,#dock')) panel(false); });
+showList();
+store(q => q.getAll()).then(all => { songs = [...all, ...songs]; showList(); }).catch(() => {});
+// ---- Spotify: в Claude работает через подключённый аккаунт, на своём адресе через официальный плеер ----
+const INSIDE = !!self.claude || /claude/.test(location.hostname);
+const FIRST = INSIDE ? 'Adele - Lovesong' : 'https://open.spotify.com/track/7nm6DlSzzJTH1rk2e6EgJz';
+let widget = null, asked = '', spun = false;
+const parseSpot = text => /(?:open\.spotify\.com\/(?:intl-[\w-]+\/)?(?:embed\/)?|spotify:)(track|album|playlist|artist|episode|show)[\/:](\w{22})/.exec(text);
+const say = (text, href) => {
+  $('hint').textContent = text + ' ';
+  if (href) { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Открыть в Spotify'; $('hint').append(a); }
+};
+let apiReady = null;
+const spotApi = () => apiReady ||= new Promise((ok, no) => {
+  self.onSpotifyIframeApiReady = ok;
+  const s = document.createElement('script');
+  s.src = 'https://open.spotify.com/embed/iframe-api/v1'; s.onerror = no; document.head.append(s);
+  setTimeout(no, 8000);
+});
+const titles = new Map();
+function heard(d, uri) { // событие плеера: миллисекунды и пауза
+  const id = d.playingURI || uri;
+  if (!d.isPaused && current) choose(current);
+  if (d.isPaused && !d.position && !wave) return;
+  wave = { uri: id, name: titles.get(id) || 'Spotify', at: d.position / 1000, len: d.duration / 1000, paused: d.isPaused || d.isBuffering, stamp: performance.now() };
+  if (titles.has(id)) return;
+  titles.set(id, '');
+  fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(id)).then(q => q.json())
+    .then(q => { titles.set(id, String(q.title || '')); if (wave && wave.uri === id && q.title) wave.name = String(q.title); }).catch(() => {});
+}
+// внутри Claude плеер время не сообщает: спрашиваем аккаунт, что играет в Spotify
+const dig = (o, test, depth = 0) => {
+  if (!o || typeof o !== 'object' || depth > 6) return;
+  for (const [k, v] of Object.entries(o)) { if (test(k, v)) return v; }
+  for (const v of Object.values(o)) { const hit = dig(v, test, depth + 1); if (hit !== undefined) return hit; }
+};
+let polling = null;
+async function ask() {
+  if (document.hidden) return;
+  try {
+    const mcp = await self.claude?.use?.('mcp');
+    if (!mcp) return;
+    const { payload } = await mcp.callTool('Spotify', 'get_currently_playing', {}), sec = v => +v / 1000;
+    const name = dig(payload, (k, v) => /^(name|title)$/.test(k) && typeof v === 'string');
+    if (!name) { wave = null; return; }
+    const at = dig(payload, k => /^(progress|position)(_?ms)?$/i.test(k)), len = dig(payload, k => /^duration(_?ms)?$/i.test(k));
+    const on = dig(payload, k => /^is_?playing$/i.test(k)), off = dig(payload, k => /^is_?paused$/i.test(k));
+    wave = { uri: 'claude:' + name, name, at: at === undefined ? null : sec(at), len: len === undefined ? null : sec(len), paused: on === false || off === true, stamp: performance.now() };
+  } catch {}
+}
+async function spin(text) {
+  const link = parseSpot(text), home = 'https://open.spotify.com/' + (link ? link[1] + '/' + link[2] : 'search/' + encodeURIComponent(text));
+  asked = text;
+  if (!INSIDE) {
+    if (!link) return say('Здесь плеер открывает только ссылки. Найдите песню в Spotify, нажмите «Поделиться», скопируйте ссылку и вставьте сюда.', home);
+    const uri = 'spotify:' + link[1] + ':' + link[2];
+    say('Нажмите Play в плеере. Если играет только 30 секунд, войдите в Spotify в этом же браузере.', home);
+    wave = null;
+    try {
+      const api = await spotApi();
+      if (asked !== text) return;
+      if (radio) radio.destroy();
+      const seat = document.createElement('div'); $('deck').replaceChildren(seat);
+      api.createController(seat, { uri, width: '100%', height: link[1] === 'track' ? 152 : 352, theme: 'dark' }, c => {
+        radio = c;
+        c.addListener('playback_update', e => heard(e.data, uri));
+      });
+    } catch { // без API плеер играет, но не сообщает время
+      const f = document.createElement('iframe');
+      f.src = 'https://open.spotify.com/embed/' + link[1] + '/' + link[2] + '?theme=0';
+      f.height = link[1] === 'track' ? 152 : 352; f.title = 'Плеер Spotify';
+      f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+      $('deck').replaceChildren(f);
+    }
+  } else {
+    say('Подключаюсь к Spotify…');
+    const call = { server: 'Spotify', tool: 'search', input: { prompt: link ? home : text, language: 'ru-RU', limit: 5 }, theme: 'dark' };
+    try {
+      if (widget) await widget.update(call);
+      else {
+        const embed = await self.claude?.use?.('embed');
+        widget = await embed?.render?.($('deck'), call) || null;
+        widget?.onStatus?.(e => { if (e.status === 'blocked' || e.status === 'fallback') say('Панель Spotify здесь недоступна. Проверьте, что Spotify подключён в настройках Claude.', home); });
+      }
+      if (asked !== text) return;
+      if (widget) say('Это ваш аккаунт Spotify, подключённый к Claude.', home);
+      else say('Панель Spotify в этом окне не работает.', home);
+    } catch { say('Spotify не ответил. Попробуйте ещё раз.', home); }
+  }
+  try { localStorage.setItem('sakura-spotify', text); } catch {}
+}
+const showSpot = open => {
+  $('spot').hidden = !open; $('green').setAttribute('aria-expanded', open);
+  if (!open) return;
+  if (!spun) {
+    spun = true;
+    if (INSIDE && !polling) { ask(); polling = setInterval(ask, 15000); }
+    let last = null;
+    try { last = localStorage.getItem('sakura-spotify'); } catch {}
+    spin(last || FIRST);
+  }
+};
+$('want').placeholder = INSIDE ? 'Песня, артист или настроение' : 'Ссылка на песню или плейлист';
+$('green').onclick = () => showSpot($('spot').hidden);
+$('fold').onclick = () => { showSpot(false); $('green').focus({ preventScroll: true }); };
+$('ask').onsubmit = e => { e.preventDefault(); const text = $('want').value.trim(); if (text) spin(text); };
+
+document.addEventListener('visibilitychange', () => {
+  if (audio) document.hidden ? audio.suspend() : playing && audio.resume();
+});
+
+// ---- что играет сейчас: общий ответ для мини-плеера и текста ----
+function playingNow() {
+  if (current && current.file) return { key: 'file:' + current.name, name: current.name, at: disc.currentTime, len: disc.duration || 0, live: !disc.paused, seek: t => { disc.currentTime = t; } };
+  if (current) return { key: 'mood', name: current.name, at: (performance.now() - moodAt) / 1000, len: 0, live: true };
+  if (!wave) return null;
+  const at = wave.at === null ? null : wave.at + (wave.paused ? 0 : (performance.now() - wave.stamp) / 1000);
+  return { key: wave.uri, name: wave.name, at: wave.len && at !== null ? Math.min(at, wave.len) : at, len: wave.len || 0, live: !wave.paused, seek: radio && (t => radio.seek(Math.floor(t))) };
+}
+const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+// ---- текст песни ----
+const POEM = ['Зима держала ветки в кулаке,', 'но кто-то тронул их теплом.', 'И вот по чёрной от воды коре', 'бежит огонь, ещё тайком.', '',
+  'Раскрылся первый лепесток,', 'за ним проснулся целый сад.', 'И ветер, лёгок и высок,', 'несёт весну за рядом ряд.', '',
+  'Не торопись. Цветы уйдут,', 'как всё, что любим мы, уйдёт.', 'Но этих нескольких минут', 'хватает нам на целый год.', ''];
+let book = {}, lyric = [], shown = null, active = -1, holdTill = 0, slideY = 0, marking = -1;
+try { book = JSON.parse(localStorage.getItem('sakura-words')) || {}; } catch {}
+function parseWords(text) { // LRC со временем или просто строки
+  const timed = [], plain = [];
+  for (const row of text.replace(/\r/g, '').split('\n')) {
+    const marks = [...row.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)], words = row.replace(/\[[^\]]*\]/g, '').trim();
+    for (const m of marks) timed.push({ t: +m[1] * 60 + +m[2].replace(':', '.'), text: words });
+    if (!marks.length && !/^\[\w+:.*\]$/.test(row.trim())) plain.push({ t: null, text: words });
+  }
+  return timed.length ? timed.sort((a, b) => a.t - b.t) : plain;
+}
+function spread(rows, len) { // времени нет: делим песню по длине строк
+  const size = rows.map(q => q.text ? q.text.length + 14 : 10), all = size.reduce((a, b) => a + b, 0);
+  let sum = 0;
+  return rows.map((q, i) => { const t = len * (0.06 + 0.88 * sum / all); sum += size[i]; return { t, text: q.text }; });
+}
+function openWords(now) {
+  const key = now ? now.key : 'mood', rough = key !== 'mood' && book[key] && book[key].some(q => q.t === null);
+  const stamp = key + '|' + (rough ? Math.round(now.len) : '');
+  if (stamp === shown) return;
+  shown = stamp; active = -1;
+  lyric = key === 'mood' ? POEM.map((text, i) => ({ t: 1.5 + i * 4.4, text })) : !book[key] ? [] : rough ? spread(book[key], now.len || 200) : book[key];
+  const rows = lyric.map((q, i) => {
+    const b = document.createElement('button');
+    b.textContent = q.text; if (!q.text) { b.className = 'gap'; b.tabIndex = -1; b.setAttribute('aria-hidden', true); }
+    b.onclick = () => { const p = playingNow(); if (p && p.seek && marking < 0) { p.seek(lyric[i].t); holdTill = 0; } };
+    return b;
+  });
+  if (!rows.length) {
+    const p = document.createElement('p'), b = document.createElement('button');
+    p.textContent = 'Для этой песни ещё нет текста.'; b.textContent = 'Добавить текст'; b.className = 'on'; b.onclick = () => sheet(true);
+    rows.push(b, p);
+  }
+  $('words').replaceChildren(...rows); $('words').scrollTop = slideY = 0;
+}
+function follow(dt) {
+  const now = playingNow(), mini = $('mini');
+  mini.hidden = !now; document.body.classList.toggle('busy', !!now);
+  if (now) {
+    mini.classList.toggle('live', now.live);
+    put($('name'), now.name);
+    put($('time'), now.at === null ? (now.live ? 'играет' : 'пауза') : mmss(now.at) + (now.len ? ' / ' + mmss(now.len) : ''));
+    $('bar').style.transform = 'scaleX(' + (now.len && now.at !== null ? clamp(now.at / now.len) : 0) + ')';
+  }
+  if (!document.body.classList.contains('song')) return;
+  openWords(now);
+  if (!lyric.length) return;
+  const loopLen = 1.5 + POEM.length * 4.4;
+  const t = !now ? clock : now.key === 'mood' ? now.at % loopLen : now.at || 0;
+  let i = -1;
+  if (marking >= 0) i = marking - 1; else while (i + 1 < lyric.length && lyric[i + 1].t <= t) i++;
+  if (marking < 0) while (i > 0 && !lyric[i].text) i--;
+  const rows = $('words').children;
+  if (i !== active) {
+    active = i;
+    [...rows].forEach((e, k) => { e.classList.toggle('on', k === i); e.classList.toggle('near', Math.abs(k - i) === 1); });
+  }
+  // мягкая прокрутка к строке; если человек листает сам, ждём
+  const box = $('words');
+  if (performance.now() < holdTill) { slideY = box.scrollTop; return; }
+  const e = rows[Math.max(0, i)], goal = clamp(e.offsetTop + e.offsetHeight / 2 - box.clientHeight * (tall ? 0.4 : 0.46), 0, box.scrollHeight);
+  slideY += (goal - slideY) * (still ? 1 : 1 - Math.exp(-dt * 3.2));
+  box.scrollTop = slideY;
+}
+for (const n of ['wheel', 'touchmove']) $('words').addEventListener(n, () => { holdTill = performance.now() + 3500; }, { passive: true });
+$('words').addEventListener('keydown', e => { if (/Arrow|Page|Home|End/.test(e.key)) holdTill = performance.now() + 3500; });
+const saveBook = () => { try { localStorage.setItem('sakura-words', JSON.stringify(book)); } catch {} shown = null; };
+let sheetKey = null;
+function sheet(open) {
+  $('sheet').hidden = !open;
+  if (!open) return;
+  const now = playingNow(), real = now && now.key !== 'mood';
+  sheetKey = real ? now.key : null;
+  $('whose').textContent = real ? 'Сейчас играет: ' + now.name : 'Сначала включите свою песню или Spotify: текст привязывается к той песне, что играет.';
+  $('paper').value = real && book[sheetKey] ? book[sheetKey].map(q => q.t === null ? q.text : '[' + String(Math.floor(q.t / 60)).padStart(2, '0') + ':' + (q.t % 60).toFixed(2).padStart(5, '0') + '] ' + q.text).join('\n') : '';
+  for (const id of ['paper', 'keep', 'mark']) $(id).disabled = !real;
+  (real ? $('paper') : $('shut')).focus();
+}
+function keepWords(bare) {
+  let rows = parseWords($('paper').value.trim());
+  if (bare) rows = rows.filter(q => q.text).map(q => ({ t: null, text: q.text }));
+  if (rows.some(q => q.text)) book[sheetKey] = rows; else delete book[sheetKey];
+  saveBook(); sheet(false); return rows;
+}
+$('keep').onclick = () => keepWords(false);
+$('shut').onclick = () => sheet(false);
+$('mark').onclick = () => {
+  const now = playingNow();
+  if (!now || !keepWords(true).length || !book[sheetKey]) return;
+  if (now.seek) now.seek(0);
+  marking = 0; nextMark();
+};
+function nextMark() {
+  const rows = book[sheetKey], done = marking >= rows.length;
+  if (done) { marking = -1; saveBook(); }
+  $('beat').hidden = done;
+  if (!done) { $('beat').textContent = 'Сейчас: ' + rows[marking].text; $('beat').focus(); }
+}
+$('beat').onclick = () => {
+  const now = playingNow();
+  if (!now || now.key !== sheetKey || now.at === null) return;
+  book[sheetKey][marking].t = Math.max(0, now.at - 0.15); marking++; nextMark();
+};
+function stopMark() { // недоразмеченные строки остаются без времени
+  if (marking < 0) return;
+  for (const q of book[sheetKey]) q.t = null;
+  marking = -1; $('beat').hidden = true; saveBook();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { stopMark(); sheet(false); } });
+
+// ---- режим песни живёт по адресу #song ----
+let calm = 0;
+const awake = () => { document.body.classList.remove('idle'); clearTimeout(calm); calm = setTimeout(() => {
+  if ($('tunes').hidden && $('spot').hidden && $('sheet').hidden && marking < 0) document.body.classList.add('idle');
+}, 4000); };
+for (const n of ['pointermove', 'pointerdown', 'keydown']) document.addEventListener(n, awake, { passive: true });
+function route() {
+  const on = location.hash === '#song', was = document.body.classList.contains('song');
+  document.body.classList.toggle('song', on);
+  if (on) { shown = null; awake(); } else if (was) { stopMark(); sheet(false); if (!location.hash || location.hash === '#top') scrollTo(0, 0); }
+  if (still) { aim(1); draw(); }
+}
+addEventListener('hashchange', route);
+const ACTS = { song: () => { location.hash = 'song'; }, site: () => { location.hash = 'top'; }, tunes: () => { showSpot(false); panel($('tunes').hidden); },
+  spot: () => { panel(false); showSpot($('spot').hidden); }, sheet: () => { panel(false); showSpot(false); sheet(true); } };
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACTS[b.dataset.act](); });
+$('mini').onclick = () => ACTS[current ? 'tunes' : 'spot']();
+
+// ---- время и управление ----
+function tick(dt) {
+  clock += dt; gust *= Math.exp(-dt * 0.55);
+  yaw = 0.42 * Math.sin(clock * 0.32); drag += glide * dt; glide *= Math.exp(-dt * 2.5);
+  fly(dt);
+}
+function restart() {
+  clock = 0; gust = 0; drag = 0; glide = 0;
+  petals.forEach((f, i) => { f.swirl = i < 60; f.wait = f.swirl ? rnd(1.6) : rnd(16, 5.5); f.rest = 0; });
+  if (still) { for (let i = 0; i < 400; i++) tick(1 / 30); draw(); }
+}
+let before = 0, debt = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (now - before < 30) return; // около 30 кадров в секунду
+  const dt = Math.min(0.06, (now - before) / 1000); before = now;
+  aim(1 - Math.exp(-dt * 6)); tick(dt); draw(); follow(dt);
+  debt += dt * 48; if (debt >= 1) { type(debt | 0); debt %= 1; }
+}
+let hold = null;
+view.addEventListener('pointerdown', e => { hold = e.clientX; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointermove', e => {
+  if (hold === null) return;
+  const d = (e.clientX - hold) * 0.008; hold = e.clientX; drag += d; glide = still ? 0 : d * 20;
+  if (still) draw();
+});
+for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, () => { hold = null; });
+view.addEventListener('keydown', e => {
+  const d = { ArrowLeft: -0.15, ArrowRight: 0.15 }[e.key];
+  if (d) { drag += d; e.preventDefault(); if (still) draw(); }
+});
+function blow() {
+  if (playing) players.sweep(audio.currentTime + 0.02);
+  gust = 1;
+  for (const f of petals) if (f.rest > 0 || f.wait > 0 && clock > 7) { f.rest = 0; f.wait = rnd(1.5); }
+  if (still) { for (let i = 0; i < 40; i++) tick(1 / 30); draw(); }
+}
+$('wind').onclick = $('wind2').onclick = blow;
+$('again').onclick = restart;
+new ResizeObserver(() => { resize(); if (zbuf) { aim(1); draw(); } }).observe($('stage'));
+resize(); aim(1); newLine(); type(2200); restart();
+if (still) setInterval(() => follow(0.25), 250);
+route();
+if (still) addEventListener('scroll', () => { aim(1); draw(); }, { passive: true });
+self.sakura = { points: COUNT, band, set mood(i) { mood = MOODS[i]; }, get beat() { return 30 / mood.bpm; }, disc, seek(t) { aim(1); while (clock < t) tick(1 / 30); draw(); } };
+if (!still) requestAnimationFrame(loop);
+}</script>
+</body></html>
